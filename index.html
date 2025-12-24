@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WOWOW 視聴タイプ診断</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #0033A0; /* WOWOW Blue-ish */
+            --deep-blue: #001030;
+            --accent-cyan: #00A0E9;
+            --text-white: #FFFFFF;
+            --text-gray: #CCCCCC;
+            --card-bg: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background: linear-gradient(135deg, var(--deep-blue) 0%, #001f4d 100%);
+            color: var(--text-white);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px; /* Mobile optimal width */
+            min-height: 100vh;
+            padding: 24px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            width: 100%;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* Typography */
+        h1, h2 {
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 24px;
+            line-height: 1.4;
+        }
+
+        h1 {
+            font-size: 28px;
+            background: linear-gradient(to right, #fff, var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        h2 {
+            font-size: 20px;
+        }
+
+        p.desc {
+            text-align: center;
+            color: var(--text-gray);
+            margin-bottom: 32px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* Buttons & Cards */
+        .btn-start {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(90deg, var(--primary-blue), var(--accent-cyan));
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 160, 233, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-start:active {
+            transform: scale(0.98);
+        }
+
+        .option-btn {
+            display: block;
+            width: 100%;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            color: var(--text-white);
+            font-size: 16px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .option-btn:hover, .option-btn:active {
+            background: rgba(0, 160, 233, 0.2);
+            border-color: var(--accent-cyan);
+            padding-left: 24px; /* Slight slide effect */
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            margin-bottom: 32px;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--accent-cyan);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Result Styles */
+        .result-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 32px 24px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 24px;
+        }
+
+        .type-badge {
+            display: inline-block;
+            background: rgba(0, 160, 233, 0.2);
+            color: var(--accent-cyan);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-bottom: 16px;
+            font-weight: bold;
+        }
+
+        .type-title {
+            font-size: 24px;
+            margin-bottom: 16px;
+            color: white;
+        }
+
+        .recommendation-list {
+            text-align: left;
+            margin-top: 24px;
+        }
+
+        /* Updated Card Style for Recommendations */
+        .rec-item {
+            display: flex;
+            flex-direction: column;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            margin-bottom: 16px;
+            overflow: hidden;
+            transition: transform 0.2s;
+        }
+
+        .rec-item:active {
+            transform: scale(0.98);
+        }
+
+        .rec-thumb {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            background: #000;
+        }
+
+        .rec-content {
+            padding: 16px;
+        }
+
+        .rec-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+
+        .rec-desc {
+            font-size: 13px;
+            color: #ddd;
+            line-height: 1.5;
+        }
+
+        .restart-btn {
+            background: transparent;
+            border: 1px solid var(--text-gray);
+            color: var(--text-gray);
+            padding: 12px 24px;
+            border-radius: 50px;
+            margin-top: 16px;
+            cursor: pointer;
+        }
+
+        /* Logo Mock */
+        .logo {
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        .logo span { color: var(--accent-cyan); }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- START SCREEN -->
+        <div id="start-screen" class="screen active fade-in">
+            <div class="logo">W<span>O</span>WOW</div>
+            <h1>あなたの<br>「熱狂」タイプ診断</h1>
+            <p class="desc">
+                5つの質問に答えるだけで、<br>
+                あなたの視聴スタイルを分析し、<br>
+                今見るべき「最高エンターテインメント」を<br>
+                レコメンドします。
+            </p>
+            <button class="btn-start" onclick="startQuiz()">診断をはじめる</button>
+        </div>
+
+        <!-- QUIZ SCREEN -->
+        <div id="quiz-screen" class="screen">
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <h2 id="question-text">質問テキスト</h2>
+            <div id="options-container">
+                <!-- Buttons injected by JS -->
+            </div>
+        </div>
+
+        <!-- LOADING SCREEN (Optional Transition) -->
+        <div id="loading-screen" class="screen" style="text-align:center;">
+            <p>分析中...</p>
+        </div>
+
+        <!-- RESULT SCREEN -->
+        <div id="result-screen" class="screen">
+            <div class="logo" style="font-size: 18px; margin-bottom: 20px;">W<span>O</span>WOW</div>
+            <div class="result-card fade-in">
+                <span class="type-badge">YOUR TYPE</span>
+                <h2 class="type-title" id="result-title">タイプ名</h2>
+                <p class="desc" id="result-desc" style="margin-bottom: 20px; color: #ddd;">
+                    説明文
+                </p>
+                
+                <div style="border-top: 1px solid rgba(255,255,255,0.1); margin: 20px 0;"></div>
+
+                <h3 style="font-size: 16px; margin-bottom: 16px; text-align: left;">あなたへのおすすめ番組</h3>
+                <div class="recommendation-list" id="recommendation-list">
+                    <!-- Recommendations injected by JS -->
+                </div>
+            </div>
+
+            <button class="btn-start" onclick="shareResult()">LINEでシェアする</button>
+            <button class="restart-btn" onclick="location.reload()">もう一度診断する</button>
+        </div>
+
+    </div>
+
+    <!-- LINE LIFF SDK -->
+    <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+    <script>
+        // --- 1. CONFIG & DATA ---
+
+        const questions = [
+            {
+                id: 1,
+                text: "WOWOWへの加入状況を教えてください",
+                options: [
+                    { text: "まだ加入していない", value: "new" },
+                    { text: "加入して1年未満", value: "beginner" },
+                    { text: "加入して1〜3年", value: "intermediate" },
+                    { text: "加入して3年以上", value: "veteran" }
+                ]
+            },
+            {
+                id: 2,
+                text: "最も興味のあるジャンルは？",
+                options: [
+                    { text: "映画（洋画・邦画）", value: "movie" },
+                    { text: "スポーツ", value: "sports" },
+                    { text: "音楽・ライブ", value: "music" },
+                    { text: "ドラマ・アニメ", value: "drama" }
+                ]
+            },
+            {
+                id: 3,
+                text: "休日の過ごし方はどちらに近い？",
+                options: [
+                    { text: "家でじっくり没頭したい", value: "focus" },
+                    { text: "みんなでワイワイ盛り上がりたい", value: "hype" }
+                ]
+            },
+            {
+                id: 4,
+                text: "番組を見る時のシチュエーションは？",
+                options: [
+                    { text: "ひとりの世界に浸る", value: "solo" },
+                    { text: "家族や友人と共有する", value: "social" }
+                ]
+            },
+            {
+                id: 5,
+                text: "今、求めている気分は？",
+                options: [
+                    { text: "ハラハラ・ドキドキする刺激", value: "excitement" },
+                    { text: "心癒されるリラックス感", value: "healing" }
+                ]
+            }
+        ];
+
+        // Result Logic Mapping with Enhanced Content
+        const results = {
+            movie: {
+                title: "シネマ・マエストロ",
+                desc: "映画の世界観に深く浸ることを愛するあなた。こだわりの映像美とストーリーテリングを重視する芸術肌タイプです。",
+                recs: [
+                    {
+                        title: "トップガン マーヴェリック",
+                        desc: "トム・クルーズ主演、空前の大ヒット作。リアルなスカイアクションと胸を熱くするドラマは必見。",
+                        img: "https://placehold.co/600x340/0033A0/FFFFFF?text=TOP+GUN:+MAVERICK"
+                    },
+                    {
+                        title: "アカデミー賞 受賞作特集",
+                        desc: "映画史に輝く傑作群を一挙放送。作品賞受賞作など、感動のストーリーを心ゆくまで。",
+                        img: "https://placehold.co/600x340/B8860B/FFFFFF?text=The+Oscars+Best"
+                    },
+                    {
+                        title: "W座からの招待状",
+                        desc: "小山薫堂と安西水丸が厳選。知る人ぞ知る名作シネマとの出会いをプロデュースする長寿番組。",
+                        img: "https://placehold.co/600x340/222222/FFFFFF?text=W-Za+Cinema"
+                    }
+                ]
+            },
+            sports: {
+                title: "ライブ・スペクテーター",
+                desc: "リアルタイムの熱狂を何よりも愛するあなた。最高峰のプレーと予測不能な展開に心を躍らせる情熱家タイプです。",
+                recs: [
+                    {
+                        title: "UEFAチャンピオンズリーグ",
+                        desc: "欧州最強クラブを決める戦い。世界最高峰のテクニックと戦術がぶつかり合う全試合を独占生中継。",
+                        img: "https://placehold.co/600x340/0033A0/FFFFFF?text=UEFA+CHAMPIONS+LEAGUE"
+                    },
+                    {
+                        title: "NBAバスケットボール",
+                        desc: "八村塁、渡邊雄太ら日本人選手の活躍や、スーパースターたちのスーパープレーを徹底放送。",
+                        img: "https://placehold.co/600x340/C9082A/FFFFFF?text=NBA+BASKETBALL"
+                    },
+                    {
+                        title: "エキサイトマッチ",
+                        desc: "聖地ラスベガスなどのビッグマッチを中心に、世界最高レベルのボクシングをお届け。",
+                        img: "https://placehold.co/600x340/000000/FFFFFF?text=EXCITE+MATCH"
+                    }
+                ]
+            },
+            music: {
+                title: "フェス・トラベラー",
+                desc: "音楽の持つエネルギーを全身で感じたいあなた。アーティストのパフォーマンスから明日への活力を得る感性豊かなタイプです。",
+                recs: [
+                    {
+                        title: "グラミー賞授賞式",
+                        desc: "世界最高峰の音楽の祭典を独占生中継。豪華アーティストによる一夜限りのパフォーマンスは必見。",
+                        img: "https://placehold.co/600x340/D4AF37/FFFFFF?text=GRAMMY+AWARDS"
+                    },
+                    {
+                        title: "SUMMER SONIC ハイライト",
+                        desc: "夏の熱狂をそのままに。国内外のトップアーティストが集結したフェスの興奮を追体験。",
+                        img: "https://placehold.co/600x340/00A0E9/FFFFFF?text=SUMMER+SONIC"
+                    },
+                    {
+                        title: "WOWOWオリジナルライブ",
+                        desc: "人気アーティストのここでしか見られない特別ライブや、伝説の解散ライブなどを高画質で。",
+                        img: "https://placehold.co/600x340/333333/FFFFFF?text=WOWOW+ORIGINAL+LIVE"
+                    }
+                ]
+            },
+            drama: {
+                title: "ストーリー・ダイバー",
+                desc: "複雑な人間ドラマや長編シリーズを一気見するのが好きなあなた。登場人物の感情に深く共感する優しさを持つタイプです。",
+                recs: [
+                    {
+                        title: "連続ドラマW ゴールデンカムイ",
+                        desc: "大ヒット映画の続編ドラマシリーズ。埋蔵金を巡るサバイバル・バトルを圧倒的スケールで描く。",
+                        img: "https://placehold.co/600x340/DAA520/FFFFFF?text=GOLDEN+KAMUY"
+                    },
+                    {
+                        title: "TOKYO VICE Season2",
+                        desc: "日米スター共演。東京の闇社会をリアルに描く、ハリウッド共同制作の超大作ドラマ。",
+                        img: "https://placehold.co/600x340/111111/FFFFFF?text=TOKYO+VICE"
+                    },
+                    {
+                        title: "最新海外ドラマ・シリーズ",
+                        desc: "全米で話題の最新サスペンスやミステリーを日本最速放送。寝不足必至のラインナップ。",
+                        img: "https://placehold.co/600x340/003366/FFFFFF?text=OVERSEAS+DRAMA"
+                    }
+                ]
+            }
+        };
+
+        // --- 2. STATE MANAGEMENT ---
+
+        let currentQuestionIndex = 0;
+        let userAnswers = {};
+
+        // --- 3. DOM ELEMENTS ---
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const loadingScreen = document.getElementById('loading-screen');
+        
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const progressBar = document.getElementById('progress-bar');
+
+        // --- 4. FUNCTIONS ---
+
+        function startQuiz() {
+            startScreen.classList.remove('active');
+            quizScreen.classList.add('active');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            // Update Progress
+            const progress = ((currentQuestionIndex) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            const currentQ = questions[currentQuestionIndex];
+            
+            // Animation reset
+            questionText.style.opacity = '0';
+            optionsContainer.style.opacity = '0';
+            
+            setTimeout(() => {
+                questionText.textContent = `Q${currentQ.id}. ${currentQ.text}`;
+                optionsContainer.innerHTML = '';
+
+                currentQ.options.forEach((opt, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.textContent = opt.text;
+                    btn.onclick = () => handleAnswer(opt.value);
+                    // Stagger animation
+                    btn.style.animation = `fadeIn 0.4s ease-out ${index * 0.1}s forwards`;
+                    btn.style.opacity = '0'; 
+                    optionsContainer.appendChild(btn);
+                });
+
+                questionText.classList.add('fade-in');
+                questionText.style.opacity = '1';
+                optionsContainer.style.opacity = '1';
+            }, 200);
+        }
+
+        function handleAnswer(value) {
+            // Save answer
+            if (currentQuestionIndex === 1) { // Genre question
+                userAnswers.genre = value;
+            } else if (currentQuestionIndex === 4) { // Mood question
+                userAnswers.mood = value;
+            }
+
+            // Next or Finish
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                showQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            quizScreen.classList.remove('active');
+            loadingScreen.classList.add('active');
+
+            // Simulate calculation time
+            setTimeout(() => {
+                calculateResult();
+            }, 1500);
+        }
+
+        function calculateResult() {
+            loadingScreen.classList.remove('active');
+            resultScreen.classList.add('active');
+
+            // Logic: Primarily based on Genre (Q2), flavored by Mood (Q5)
+            // Fallback to 'movie' if something goes wrong
+            const primaryType = userAnswers.genre || 'movie';
+            const resultData = results[primaryType];
+
+            // Render Result
+            document.getElementById('result-title').textContent = resultData.title;
+            document.getElementById('result-desc').textContent = resultData.desc;
+
+            const recList = document.getElementById('recommendation-list');
+            recList.innerHTML = '';
+
+            resultData.recs.forEach(rec => {
+                const div = document.createElement('div');
+                div.className = 'rec-item';
+                div.innerHTML = `
+                    <img src="${rec.img}" class="rec-thumb" alt="${rec.title}">
+                    <div class="rec-content">
+                        <div class="rec-title">${rec.title}</div>
+                        <div class="rec-desc">${rec.desc}</div>
+                    </div>
+                `;
+                recList.appendChild(div);
+            });
+        }
+
+        function shareResult() {
+            if (liff.isInClient()) {
+                liff.shareTargetPicker([
+                    {
+                        type: "text",
+                        text: `私のWOWOW視聴タイプは「${document.getElementById('result-title').textContent}」でした！あなたも診断してみてね。`
+                    }
+                ]).then(() => {
+                    console.log("Shared successfully");
+                }).catch((err) => {
+                    console.log("Share failed", err);
+                });
+            } else {
+                alert("LINEアプリ内から開くとシェア機能が使えます。");
+            }
+        }
+
+        // --- 5. INITIALIZATION ---
+
+        // LIFF Initialization logic
+        window.onload = function() {
+            // Initialize LIFF
+            // Note: Since ID is a placeholder, we use a try-catch or promise handling to prevent app crash in dev mode
+            liff.init({ liffId: "LIFF_ID_PLACEHOLDER" })
+                .then(() => {
+                    console.log("LIFF initialized");
+                    if (!liff.isLoggedIn()) {
+                        liff.login();
+                    }
+                })
+                .catch((err) => {
+                    console.warn("LIFF initialization failed (Expected if placeholder ID):", err);
+                    // App continues to work even if LIFF fails (fallback for web view)
+                });
+        };
+
+    </script>
+</body>
+</html>
